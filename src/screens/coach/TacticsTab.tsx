@@ -12,10 +12,7 @@ import { serveStats } from '@/domain/insights';
 import { matchup } from '@/domain/compatibility';
 import { buildTacticalCard } from '@/domain/coach/preMatch';
 import type { TacticalMode } from '@/domain/coach/preMatch';
-import {
-  recommendedTactics, tacticsByCategory, TACTIC_CATEGORIES,
-} from '@/domain/coach/tactics';
-import type { TacticCategory } from '@/domain/coach/tactics';
+import { recommendedTactics } from '@/domain/coach/tactics';
 import { Card, CourseBadge, SectionLabel, TypeBadge } from '@/components/ui';
 
 type Selection =
@@ -24,7 +21,6 @@ type Selection =
   | { kind: 'minimal' };
 
 const CIRCLED = ['①', '②', '③', '④', '⑤'];
-type CatFilter = 'おすすめ' | TacticCategory;
 
 /* ---- A. 相手分析(戦術カード) ---- */
 function OpponentTactics() {
@@ -175,25 +171,18 @@ function OpponentTactics() {
   );
 }
 
-/* ---- B. 汎用戦術カード(カードデッキ・タップで理由が開く) ---- */
-const TACTIC_CAT_COLOR: Record<TacticCategory, string> = {
-  '序盤・流れ': '#38BDF8',
-  'サーブ': '#A78BFA',
-  'レシーブ': '#35E6C5',
-  '配球・戦術': '#34D399',
-  '競り合い・終盤': '#FB7185',
-  '守備・粘り': '#FBBF24',
-  'メンタル・所作': '#F472B6',
-  'フォーム・身体': '#818CF8',
-  'ベンチワーク': '#94A3B8',
-};
+/* ---- B. 汎用戦術カード(おすすめのみ・ジャンル表記なし・タップで理由が開く) ----
+   情報量を絞るためジャンル(カテゴリ)は出さず、単色アクセントで統一。
+   デフォルトは3枚、「もっと見る」で残り(+2)を展開する。 */
+const TACTIC_DEFAULT_COUNT = 3;
 
 function GeneralTactics() {
-  const [cat, setCat] = useState<CatFilter>('おすすめ');
   const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const [expanded, setExpanded] = useState(false);
 
-  const cards = cat === 'おすすめ' ? recommendedTactics() : tacticsByCategory(cat);
-  const chips: CatFilter[] = ['おすすめ', ...TACTIC_CATEGORIES];
+  const all = recommendedTactics();
+  const cards = expanded ? all : all.slice(0, TACTIC_DEFAULT_COUNT);
+  const hiddenCount = all.length - TACTIC_DEFAULT_COUNT;
   const allOpen = cards.length > 0 && cards.every((c) => open.has(c.id));
 
   const toggle = (id: string) =>
@@ -217,48 +206,18 @@ function GeneralTactics() {
         </button>
       </div>
 
-      {/* カテゴリチップ(横スクロール) */}
-      <div className="chip-scroll" style={{ margin: '4px 0 12px' }}>
-        {chips.map((c) => {
-          const active = c === cat;
-          return (
-            <button
-              key={c}
-              className="btn"
-              onClick={() => setCat(c)}
-              style={{
-                minHeight: 30, padding: '2px 12px', fontSize: 12, fontWeight: 700, flexShrink: 0,
-                borderColor: active ? 'var(--accent)' : undefined,
-                background: active ? 'var(--accent-faint)' : undefined,
-                color: active ? 'var(--accent)' : undefined,
-              }}
-            >
-              {c}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* カードデッキ */}
-      <div className="tactic-deck">
+      {/* カードデッキ(ジャンル表記なし・単色アクセント) */}
+      <div className="tactic-deck" style={{ marginTop: 12 }}>
         {cards.map((t) => {
-          const color = TACTIC_CAT_COLOR[t.cat];
           const isOpen = open.has(t.id);
-          const no = t.id.replace(/\D/g, '').padStart(2, '0');
           return (
             <button
               key={t.id}
               type="button"
               className={`tactic-card${isOpen ? ' open' : ''}`}
-              style={{ ['--cat' as string]: color } as React.CSSProperties}
               aria-expanded={isOpen}
               onClick={() => toggle(t.id)}
             >
-              <span className="tactic-card-no">{no}</span>
-              <span className="tactic-card-cat">
-                <span style={{ width: 7, height: 7, borderRadius: '50%', background: color, flexShrink: 0 }} />
-                {t.cat}
-              </span>
               <span className="tactic-card-title">{t.title}</span>
               {isOpen && <span className="tactic-card-reason fade-in">{t.reason}</span>}
               <span className="tactic-card-hint">{isOpen ? '▴ とじる' : '▾ 理由を見る'}</span>
@@ -266,6 +225,16 @@ function GeneralTactics() {
           );
         })}
       </div>
+
+      {hiddenCount > 0 && (
+        <button
+          className="btn btn-ghost"
+          style={{ width: '100%', marginTop: 10, fontWeight: 700 }}
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? 'とじる' : `もっと見る (+${hiddenCount})`}
+        </button>
+      )}
     </Card>
   );
 }
