@@ -91,10 +91,6 @@ function OpponentTactics() {
           {opponents.length === 0 && (
             <p className="small muted">登録済みの相手はまだない。試合を取り込むと相手カルテが育つ。</p>
           )}
-          <div className="row" style={{ gap: 8 }}>
-            <button className="btn" style={{ flex: 1 }} onClick={() => setSelection({ kind: 'firstTime' })}>初見の相手</button>
-            <button className="btn" style={{ flex: 1 }} onClick={() => setSelection({ kind: 'minimal' })}>データ最小</button>
-          </div>
         </div>
         {typeResult.stage === 'none' && (
           <p className="small muted" style={{ marginTop: 10 }}>

@@ -6,7 +6,6 @@
    ============================================================ */
 import { useMemo, useState } from 'react';
 import { todayStr, useAppStore } from '@/store/useAppStore';
-import { OUT_OF_SCOPE_NOTICE } from '@/domain/constants';
 import { Card, Collapsible, Screen, SectionLabel } from '@/components/ui';
 import { FlowSteps } from '@/components/charts';
 import PracticeMenuTab from '@/screens/coach/PracticeMenuTab';
@@ -68,11 +67,10 @@ export default function CoachScreen() {
           <FlowSteps
             steps={[
               { title: '普段の練習 → 練習メニュー', sub: '強み/弱点を選ぶだけで今日のメニュー' },
-              { title: '試合前 → 戦術アドバイス', sub: '相手の作戦カード＋勝つための戦術' },
+              { title: '試合前 → 戦術アドバイス', sub: '自分に最適なアドバイスをくれます。' },
               { title: '試合後・自己分析 → 弱点分析', sub: '崩れやすい形を確認して次の練習へ' },
             ]}
           />
-          <p className="small muted" style={{ marginTop: 10 }}>{OUT_OF_SCOPE_NOTICE}</p>
         </Card>
       </Collapsible>
 

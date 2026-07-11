@@ -1,16 +1,16 @@
 /* ============================================================
    ③ 弱点分析(自分宛)
-   実試合で失point しやすいパターンを「状況→経過→失点」のシーケンスで表示。
-   代表4パターンを大きく、残りはタグで絞って一覧。各パターンに効く練習へ誘導。
+   失点しやすいパターンの TOP3 をデフォルト表示。
+   そのほかは「タブ(閉)」の中で、種類(タグ)のラジオボタンを選ぶと表示。
+   失点局面のコメントはタイトル直下に配置。効く練習の表示は無し。
    ※将来、動画解析の実データが入れば発生頻度で並べ替える(現状はカタログ)。
    ============================================================ */
 import { useState } from 'react';
 import {
-  featuredWeaknesses, weaknessesByTag, WEAKNESS_PATTERNS, WEAKNESS_TAGS,
+  featuredWeaknesses, WEAKNESS_PATTERNS, WEAKNESS_TAGS,
 } from '@/domain/coach/weaknesses';
 import type { WeaknessPattern, WeaknessTag } from '@/domain/coach/weaknesses';
-import { DRILL_CATEGORY_MAP } from '@/domain/coach/drills';
-import { Card, SectionLabel } from '@/components/ui';
+import { Card, Collapsible, SectionLabel } from '@/components/ui';
 
 const TAG_COLOR: Record<WeaknessTag, string> = {
   レシーブ: 'var(--accent)',
@@ -36,26 +36,19 @@ function TagPill({ tag }: { tag: WeaknessTag }) {
   );
 }
 
-function PatternCard({ w, featured = false }: { w: WeaknessPattern; featured?: boolean }) {
-  const drill = DRILL_CATEGORY_MAP[w.relatedDrill];
+function PatternCard({ w, rank, featured = false }: { w: WeaknessPattern; rank?: number; featured?: boolean }) {
   return (
     <Card accent={featured}>
+      {/* タイトル + 種類タグ */}
       <div className="spread" style={{ gap: 8, alignItems: 'flex-start' }}>
-        <strong style={{ fontSize: 15 }}>{w.title}</strong>
+        <strong style={{ fontSize: 15 }}>
+          {rank ? <span className="mono" style={{ color: 'var(--accent)', marginRight: 6 }}>{rank}.</span> : null}
+          {w.title}
+        </strong>
         <TagPill tag={w.tag} />
       </div>
 
-      {/* 状況 → 経過 のシーケンス(縦タイムライン) */}
-      <div className="seq" style={{ marginTop: 12 }}>
-        {w.steps.map((s, i) => (
-          <div className="seq-row" key={i}>
-            <span className="seq-no">{i + 1}</span>
-            <span className="seq-step">{s}</span>
-          </div>
-        ))}
-      </div>
-
-      {/* 失点局面 */}
+      {/* 失点局面(タイトルの直下) */}
       <div
         className="row miss-box"
         style={{
@@ -67,12 +60,14 @@ function PatternCard({ w, featured = false }: { w: WeaknessPattern; featured?: b
         <span className="small" style={{ color: 'var(--neg)' }}>{w.missPoint}</span>
       </div>
 
-      {/* 効く練習(練習タブへの動線チップ) */}
-      <div style={{ marginTop: 10 }}>
-        <span className="fix-chip">
-          <span className="label">効く練習: {drill.label}</span>
-          <span className="muted small">— {drill.aim}</span>
-        </span>
+      {/* 状況 → 経過 のシーケンス(縦タイムライン) */}
+      <div className="seq" style={{ marginTop: 10 }}>
+        {w.steps.map((s, i) => (
+          <div className="seq-row" key={i}>
+            <span className="seq-no">{i + 1}</span>
+            <span className="seq-step">{s}</span>
+          </div>
+        ))}
       </div>
     </Card>
   );
@@ -80,49 +75,58 @@ function PatternCard({ w, featured = false }: { w: WeaknessPattern; featured?: b
 
 export default function WeaknessTab() {
   const [tag, setTag] = useState<WeaknessTag | 'all'>('all');
-  const featured = featuredWeaknesses();
-  const rest = WEAKNESS_PATTERNS.filter((w) => !w.featured);
-  const shownRest = tag === 'all' ? rest : weaknessesByTag(tag).filter((w) => !w.featured);
+
+  // 失点TOP3(代表パターンの上位3件)をデフォルト表示
+  const top3 = featuredWeaknesses().slice(0, 3);
+  const top3Ids = new Set(top3.map((w) => w.id));
+  const restAll = WEAKNESS_PATTERNS.filter((w) => !top3Ids.has(w.id));
+  const shownRest = tag === 'all' ? restAll : restAll.filter((w) => w.tag === tag);
 
   return (
     <div className="stack">
       <Card>
-        <SectionLabel>よくある失点パターン</SectionLabel>
+        <SectionLabel>失点しやすいパターン TOP3</SectionLabel>
         <p className="small muted">
-          試合で崩れやすい形を、起こる順に並べています。まずは代表の4つから。
-          動画を取り込むと、あなたの<b>実際の発生回数</b>で並べ替わります。
+          試合で崩れやすい形の上位3つです。動画を取り込むと、あなたの<b>実際の発生回数</b>で並べ替わります。
         </p>
       </Card>
 
-      {/* 代表4パターン */}
-      {featured.map((w) => <PatternCard key={w.id} w={w} featured />)}
+      {/* 失点TOP3(デフォルト表示) */}
+      {top3.map((w, i) => <PatternCard key={w.id} w={w} rank={i + 1} featured />)}
 
-      {/* 残り(タグで絞り込み) */}
-      <Card>
-        <SectionLabel>ほかの失点パターン</SectionLabel>
-        <div className="chip-scroll" style={{ margin: '2px 0 4px' }}>
-          {(['all', ...WEAKNESS_TAGS] as const).map((t) => {
-            const active = t === tag;
-            return (
-              <button
-                key={t}
-                className="btn"
-                onClick={() => setTag(t)}
-                style={{
-                  minHeight: 30, padding: '2px 12px', fontSize: 12, fontWeight: 700, flexShrink: 0,
-                  borderColor: active ? 'var(--accent)' : undefined,
-                  background: active ? 'var(--accent-faint)' : undefined,
-                  color: active ? 'var(--accent)' : undefined,
-                }}
-              >
-                {t === 'all' ? 'すべて' : t}
-              </button>
-            );
-          })}
+      {/* そのほか(タブで閉じておく・ラジオボタンで種類を選ぶと表示) */}
+      <Collapsible
+        title="そのほかの失点パターン"
+        openLabel="そのほかの失点パターンも見る"
+        closeLabel="とじる"
+      >
+        <Card>
+          <SectionLabel>種類でしぼる</SectionLabel>
+          <div role="radiogroup" className="stack" style={{ gap: 7, marginTop: 8 }}>
+            {(['all', ...WEAKNESS_TAGS] as const).map((t) => {
+              const active = tag === t;
+              return (
+                <label key={t} className="row" style={{ gap: 9, cursor: 'pointer', alignItems: 'center' }}>
+                  <input
+                    type="radio"
+                    name="weakness-tag"
+                    checked={active}
+                    onChange={() => setTag(t)}
+                    style={{ width: 16, height: 16, accentColor: 'var(--accent)', flexShrink: 0 }}
+                  />
+                  <span style={{ fontWeight: active ? 700 : 400, color: active ? 'var(--accent)' : 'var(--court-line)' }}>
+                    {t === 'all' ? 'すべて' : t}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </Card>
+
+        <div className="stack">
+          {shownRest.map((w) => <PatternCard key={w.id} w={w} />)}
         </div>
-      </Card>
-
-      {shownRest.map((w) => <PatternCard key={w.id} w={w} />)}
+      </Collapsible>
     </div>
   );
 }
