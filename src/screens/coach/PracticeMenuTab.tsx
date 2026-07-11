@@ -2,11 +2,12 @@
    ① 練習メニュー(ダーク/タクティカル)
    既定で弱点メニューを表示(入力不要)。強み/弱点の選択で切替＋裏DB記録。
    選択に応じて優先順位付きの練習メニュー(7カテゴリ×ドリル)を提示。
+   優先度は「最優先(P1)」のみバッジ表示。カテゴリ英字コード・説明文は非表示。
    ============================================================ */
 import { useMemo, useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { buildPracticeMenu, FOCUS_LABEL } from '@/domain/coach/drills';
-import type { DrillCategoryKey, PracticeFocus } from '@/domain/coach/drills';
+import type { PracticeFocus } from '@/domain/coach/drills';
 import { Card, Collapsible, SectionLabel } from '@/components/ui';
 import { CatIcon, IconStrong, IconWeak } from '@/screens/coach/icons';
 
@@ -15,24 +16,19 @@ const FOCUS_OPTS: { key: PracticeFocus; Icon: (p: { size?: number }) => JSX.Elem
   { key: 'weak', Icon: IconWeak, sub: '崩れる所をなくす' },
 ];
 
-const CAT_CODE: Record<DrillCategoryKey, string> = {
-  multiball: 'MULTI', footwork: 'FOOT', task: 'TASK', serve: 'SERVE',
-  receive: 'RECV', overtable: 'TABLE', system: 'SYS',
-};
-
-function PriorityPill({ n }: { n: number }) {
-  const color = n === 1 ? 'var(--accent)' : n <= 3 ? 'var(--pos)' : 'var(--line-dim)';
+// 最優先(優先度1)のカードだけバッジを出す。それ以外は何も表示しない。
+function PriorityBadge({ n }: { n: number }) {
+  if (n !== 1) return null;
   return (
     <span
-      className="small mono"
+      className="small"
       style={{
         display: 'inline-flex', alignItems: 'center', flexShrink: 0,
-        padding: '2px 10px', borderRadius: 'var(--radius-pill)', fontWeight: 700,
-        letterSpacing: '0.04em', color, border: `1px solid ${color}`,
-        background: n === 1 ? 'var(--accent-faint)' : undefined,
+        padding: '2px 11px', borderRadius: 'var(--radius-pill)', fontWeight: 700,
+        color: 'var(--accent)', border: '1px solid var(--accent)', background: 'var(--accent-faint)',
       }}
     >
-      {n === 1 ? 'P1 · 最優先' : `P${n}`}
+      最優先
     </span>
   );
 }
@@ -87,17 +83,11 @@ export default function PracticeMenuTab() {
       {/* 優先度付きメニュー */}
       {menu.map((sec) => (
         <section key={sec.category.key} className="card cat-card accent-fade" data-p={`P${sec.priority}`}>
-          <div className="row" style={{ gap: 11, alignItems: 'flex-start' }}>
+          <div className="row" style={{ gap: 11, alignItems: 'center' }}>
             <span className="cat-badge"><CatIcon k={sec.category.key} size={19} /></span>
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <div className="spread" style={{ gap: 8, alignItems: 'flex-start' }}>
-                <div style={{ minWidth: 0 }}>
-                  <span className="cat-code">{CAT_CODE[sec.category.key]}</span>
-                  <h2 className="display" style={{ fontSize: 16, color: 'var(--court-line)' }}>{sec.category.label}</h2>
-                </div>
-                <PriorityPill n={sec.priority} />
-              </div>
-              <p className="small muted" style={{ marginTop: 4 }}>{sec.reason}</p>
+            <div className="spread" style={{ gap: 8, alignItems: 'center', flex: 1, minWidth: 0 }}>
+              <h2 className="display" style={{ fontSize: 16, color: 'var(--court-line)', minWidth: 0 }}>{sec.category.label}</h2>
+              <PriorityBadge n={sec.priority} />
             </div>
           </div>
 
@@ -119,7 +109,7 @@ export default function PracticeMenuTab() {
             <div style={{ marginTop: 10 }}>
               <Collapsible
                 title={`${sec.category.label}のメニュー`}
-                openLabel={`このカテゴリのドリルをすべて見る(${sec.category.drills.length}種)`}
+                openLabel="このカテゴリを全て見る"
                 closeLabel="とじる"
               >
                 <div className="stack" style={{ gap: 8 }}>
